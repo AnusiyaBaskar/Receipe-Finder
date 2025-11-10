@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe Search App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        #search-input {
+            padding: 10px;
+            width: 300px;
+        }
+        #search-btn {
+            padding: 10px;
+            margin-left: 10px;
+        }
+        .recipe {
+            display: flex;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            padding: 10px;
+        }
+        .recipe img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            margin-right: 10px;
+        }
+        .recipe-content {
+            flex: 1;
+        }
+        .recipe-content h3 {
+            margin: 0 0 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Recipe Search</h1>
+    <input type="text" id="search-input" placeholder="Enter ingredients or recipe name">
+    <button id="search-btn">Search</button>
+    <div id="results"></div>
+
+    <script>
+        const apiKey = 'YOUR_API_KEY'; // Replace with your actual Spoonacular API key
+        const searchBtn = document.getElementById('search-btn');
+        const searchInput = document.getElementById('search-input');
+        const resultsDiv = document.getElementById('results');
+
+        // Sample recipes for fallback (e.g., if API fails or no results)
+        const sampleRecipes = [
+            {
+                id: 1,
+                title: "Classic Spaghetti Carbonara",
+                image: "https://spoonacular.com/recipeImages/654959-312x231.jpg" // Placeholder image; replace with actual if needed
+            },
+            {
+                id: 2,
+                title: "Chicken Stir-Fry",
+                image: "https://spoonacular.com/recipeImages/715497-312x231.jpg"
+            },
+            {
+                id: 3,
+                title: "Vegetable Lasagna",
+                image: "https://spoonacular.com/recipeImages/716429-312x231.jpg"
+            },
+            {
+                id: 4,
+                title: "Beef Tacos",
+                image: "https://spoonacular.com/recipeImages/715424-312x231.jpg"
+            },
+            {
+                id: 5,
+                title: "Chocolate Chip Cookies",
+                image: "https://spoonacular.com/recipeImages/715545-312x231.jpg"
+            }
+        ];
+
+        searchBtn.addEventListener('click', () => {
+            const query = searchInput.value.trim();
+            if (query) {
+                fetchRecipes(query);
+            } else {
+                // If no query, show sample recipes
+                displayRecipes(sampleRecipes);
+            }
+        });
+
+        async function fetchRecipes(query) {
+            const url = `https://api.spoonacular.com/recipes/complexSearch?query=${encodeURIComponent(query)}&number=10&apiKey=${apiKey}`;
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                if (data.results && data.results.length > 0) {
+                    displayRecipes(data.results);
+                } else {
+                    // No results from API, fall back to samples
+                    displayRecipes(sampleRecipes);
+                }
+            } catch (error) {
+                // On error, show samples
+                resultsDiv.innerHTML = '<p>Error fetching recipes. Showing sample recipes instead.</p>';
+                displayRecipes(sampleRecipes);
+                console.error('Fetch error:', error);
+            }
+        }
+
+        function displayRecipes(recipes) {
+            resultsDiv.innerHTML = '';
+            if (!recipes || recipes.length === 0) {
+                resultsDiv.innerHTML = '<p>No recipes found.</p>';
+                return;
+            }
+            recipes.forEach(recipe => {
+                const recipeDiv = document.createElement('div');
+                recipeDiv.className = 'recipe';
+                // Improved slug generation: replace spaces with hyphens, remove non-alphanumeric except hyphens, lowercase
+                const slug = recipe.title.replace(/[^a-zA-Z0-9\s-]/g, '').replace(/\s+/g, '-').toLowerCase();
+                const recipeUrl = `https://spoonacular.com/recipes/${slug}-${recipe.id}`;
+                recipeDiv.innerHTML = `
+                    <img src="${recipe.image}" alt="${recipe.title}" onerror="this.src='https://via.placeholder.com/150?text=No+Image'">
+                    <div class="recipe-content">
+                        <h3>${recipe.title}</h3>
+                        <a href="${recipeUrl}" target="_blank">View Recipe</a>
+                    </div>
+                `;
+                resultsDiv.appendChild(recipeDiv);
+            });
+        }
+    </script>
+</body>
+</html>
